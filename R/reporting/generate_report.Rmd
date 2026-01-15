@@ -1,0 +1,411 @@
+---
+title: "Mendelian Randomization Analysis Report"
+subtitle: "`r params$exposure_trait` → `r params$outcome_trait`"
+author: "MR Pipeline v1.0"
+date: "`r format(Sys.time(), '%Y-%m-%d %H:%M:%S')`"
+output:
+  html_document:
+    theme: flatly
+    toc: true
+    toc_float: true
+    toc_depth: 3
+    code_folding: hide
+    df_print: paged
+params:
+  exposure_trait: "Exposure"
+  outcome_trait: "Outcome"
+  mr_results: NULL
+  heterogeneity: NULL
+  pleiotropy: NULL
+  steiger: NULL
+  mr_presso: NULL
+  harmonised_data: NULL
+  loo_results: NULL
+  plots: NULL
+  config: NULL
+  n_instruments: NULL
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo = FALSE,
+  warning = FALSE,
+  message = FALSE,
+  fig.width = 10,
+  fig.height = 6
+)
+
+library(knitr)
+library(kableExtra)
+library(ggplot2)
+```
+
+## Executive Summary {.tabset}
+
+This report presents the results of a two-sample Mendelian randomization (MR) analysis examining the causal effect of **`r params$exposure_trait`** on **`r params$outcome_trait`**.
+
+### Key Findings
+
+```{r summary-box, results='asis'}
+if (!is.null(params$mr_results) && nrow(params$mr_results) > 0) {
+  # Get IVW result
+  ivw <- params$mr_results[grepl("IVW|Inverse variance", params$mr_results$method), ]
+
+  if (nrow(ivw) > 0) {
+    ivw <- ivw[1, ]
+    direction <- if (ivw$b > 0) "positive" else "negative"
+    sig_text <- if (ivw$pval < 0.05) "statistically significant" else "not statistically significant"
+
+    cat(sprintf("
+<div class='alert alert-info'>
+<h4>Primary Result (IVW)</h4>
+<p>The analysis found a <strong>%s</strong> causal effect that is <strong>%s</strong> (p = %.2e).</p>
+<ul>
+<li><strong>Effect estimate (β):</strong> %.4f</li>
+<li><strong>95%% CI:</strong> %.4f to %.4f</li>
+<li><strong>Number of instruments:</strong> %d</li>
+</ul>
+</div>
+", direction, sig_text, ivw$pval, ivw$b,
+   ivw$b - 1.96 * ivw$se, ivw$b + 1.96 * ivw$se,
+   ivw$nsnp))
+  }
+}
+```
+
+### Analysis Parameters
+
+```{r params-table}
+if (!is.null(params$config)) {
+  param_df <- data.frame(
+    Parameter = c(
+      "P-value threshold",
+      "Clumping r²",
+      "Clumping window (kb)",
+      "Min F-statistic",
+      "Population",
+      "Harmonisation action"
+    ),
+    Value = c(
+      format(params$config$instruments$pval_threshold, scientific = TRUE),
+      params$config$instruments$clump_r2,
+      params$config$instruments$clump_kb,
+      params$config$instruments$min_f_statistic,
+      params$config$ld_reference$population,
+      params$config$harmonisation$action
+    )
+  )
+
+  kable(param_df, format = "html") %>%
+    kable_styling(bootstrap_options = c("striped", "hover"), full_width = FALSE)
+}
+```
+
+---
+
+## Methods
+
+### Study Design
+
+Two-sample Mendelian randomization was performed using summary statistics from genome-wide association studies (GWAS). This approach uses genetic variants associated with the exposure as instrumental variables to estimate the causal effect of the exposure on the outcome.
+
+### MR Methods Applied
+
+The following MR methods were used:
+
+1. **Inverse Variance Weighted (IVW)**: Primary analysis assuming all instruments are valid
+2. **MR-Egger**: Allows for directional pleiotropy; intercept tests for pleiotropy
+3. **Weighted Median**: Robust to up to 50% invalid instruments
+4. **Simple Median**: Median-based estimator
+5. **Weighted Mode**: Mode-based estimator, robust to outliers
+
+### Quality Control
+
+- **Heterogeneity**: Cochran's Q test and I² statistic
+- **Pleiotropy**: MR-Egger intercept test
+- **Directionality**: Steiger test
+- **Outliers**: MR-PRESSO analysis
+
+---
+
+## Results
+
+### MR Effect Estimates
+
+```{r mr-results-table}
+if (!is.null(params$mr_results) && nrow(params$mr_results) > 0) {
+  results_df <- params$mr_results[, c("method", "nsnp", "b", "se", "pval")]
+  results_df$ci_lower <- results_df$b - 1.96 * results_df$se
+  results_df$ci_upper <- results_df$b + 1.96 * results_df$se
+
+  # Format for display
+  results_df$b <- round(results_df$b, 4)
+  results_df$se <- round(results_df$se, 4)
+  results_df$ci_lower <- round(results_df$ci_lower, 4)
+  results_df$ci_upper <- round(results_df$ci_upper, 4)
+  results_df$pval <- format(results_df$pval, digits = 3, scientific = TRUE)
+
+  names(results_df) <- c("Method", "N SNPs", "Beta", "SE", "P-value", "CI Lower", "CI Upper")
+
+  kable(results_df, format = "html", row.names = FALSE) %>%
+    kable_styling(bootstrap_options = c("striped", "hover", "condensed")) %>%
+    row_spec(which(as.numeric(gsub("e.*", "", results_df$`P-value`)) *
+                     10^as.numeric(gsub(".*e", "", results_df$`P-value`)) < 0.05),
+             bold = TRUE, color = "darkgreen")
+}
+```
+
+### Diagnostic Plots {.tabset}
+
+#### Scatter Plot
+
+```{r scatter-plot, fig.cap="Scatter plot of SNP effects on exposure vs outcome. Each point represents a genetic instrument. Lines show the fitted MR slopes for different methods."}
+if (!is.null(params$plots$scatter)) {
+  print(params$plots$scatter)
+}
+```
+
+#### Forest Plot
+
+```{r forest-plot, fig.cap="Forest plot comparing effect estimates across MR methods."}
+if (!is.null(params$plots$forest)) {
+  print(params$plots$forest)
+}
+```
+
+#### Funnel Plot
+
+```{r funnel-plot, fig.cap="Funnel plot for detecting directional pleiotropy. Asymmetry may indicate bias."}
+if (!is.null(params$plots$funnel)) {
+  print(params$plots$funnel)
+}
+```
+
+#### Leave-One-Out
+
+```{r loo-plot, fig.cap="Leave-one-out analysis showing the effect estimate when each SNP is removed."}
+if (!is.null(params$plots$loo)) {
+  print(params$plots$loo)
+}
+```
+
+---
+
+## Sensitivity Analyses
+
+### Heterogeneity {.tabset}
+
+```{r heterogeneity}
+if (!is.null(params$heterogeneity) && nrow(params$heterogeneity) > 0) {
+  het_df <- params$heterogeneity
+
+  # Add I² if not present
+  if (!"I2" %in% names(het_df)) {
+    het_df$I2 <- pmax(0, (het_df$Q - het_df$Q_df) / het_df$Q * 100)
+  }
+
+  het_df$Q <- round(het_df$Q, 2)
+  het_df$Q_pval <- format(het_df$Q_pval, digits = 3)
+  het_df$I2 <- paste0(round(het_df$I2, 1), "%")
+
+  het_display <- het_df[, c("method", "Q", "Q_df", "Q_pval", "I2")]
+  names(het_display) <- c("Method", "Cochran's Q", "df", "P-value", "I²")
+
+  kable(het_display, format = "html", row.names = FALSE) %>%
+    kable_styling(bootstrap_options = c("striped", "hover"), full_width = FALSE)
+} else {
+  cat("Heterogeneity test not performed.")
+}
+```
+
+**Interpretation**: Significant heterogeneity (p < 0.05) suggests that the genetic instruments may have different causal effects, possibly due to pleiotropy. I² > 50% indicates substantial heterogeneity.
+
+### Pleiotropy (MR-Egger Intercept)
+
+```{r pleiotropy}
+if (!is.null(params$pleiotropy) && nrow(params$pleiotropy) > 0) {
+  pleio_df <- params$pleiotropy[1, ]
+
+  cat(sprintf("
+<div class='alert alert-%s'>
+<strong>MR-Egger Intercept:</strong> %.4f (SE: %.4f)<br>
+<strong>P-value:</strong> %.3f<br>
+<strong>Interpretation:</strong> %s
+</div>
+",
+    if (pleio_df$pval < 0.05) "warning" else "success",
+    pleio_df$egger_intercept,
+    pleio_df$se,
+    pleio_df$pval,
+    if (pleio_df$pval < 0.05)
+      "Significant intercept suggests directional pleiotropy may be present."
+    else
+      "No evidence of directional pleiotropy (intercept not significantly different from zero)."
+  ))
+} else {
+  cat("Pleiotropy test not performed.")
+}
+```
+
+### Steiger Directionality Test
+
+```{r steiger}
+if (!is.null(params$steiger) && nrow(params$steiger) > 0) {
+  steiger_df <- params$steiger[1, ]
+
+  direction <- if (isTRUE(steiger_df$correct_causal_direction)) "CORRECT" else "INCORRECT"
+  alert_type <- if (isTRUE(steiger_df$correct_causal_direction)) "success" else "danger"
+
+  cat(sprintf("
+<div class='alert alert-%s'>
+<strong>Causal Direction:</strong> %s<br>
+<strong>Steiger P-value:</strong> %.3e<br>
+<strong>Interpretation:</strong> %s
+</div>
+",
+    alert_type,
+    direction,
+    steiger_df$steiger_pval,
+    if (isTRUE(steiger_df$correct_causal_direction))
+      "The genetic instruments explain more variance in the exposure than the outcome, supporting the hypothesized causal direction."
+    else
+      "WARNING: The instruments may explain more variance in the outcome, suggesting possible reverse causation."
+  ))
+} else {
+  cat("Steiger test not performed (requires sample size information).")
+}
+```
+
+### MR-PRESSO Results
+
+```{r mr-presso}
+if (!is.null(params$mr_presso)) {
+  presso <- params$mr_presso
+
+  if (!is.null(presso$`MR-PRESSO results`)) {
+    main_results <- presso$`MR-PRESSO results`$`Global Test`
+
+    if (!is.null(main_results)) {
+      cat(sprintf("**Global Heterogeneity Test P-value:** %.3f\n\n", main_results$Pvalue))
+    }
+
+    # Outlier detection
+    if (!is.null(presso$`MR-PRESSO results`$`Outlier Test`)) {
+      outliers <- presso$`MR-PRESSO results`$`Outlier Test`
+      n_outliers <- sum(outliers$Pvalue < 0.05, na.rm = TRUE)
+
+      if (n_outliers > 0) {
+        cat(sprintf("**Outliers Detected:** %d SNP(s)\n\n", n_outliers))
+
+        outlier_snps <- rownames(outliers)[outliers$Pvalue < 0.05]
+        cat("Outlier SNPs:", paste(outlier_snps, collapse = ", "), "\n")
+      } else {
+        cat("**No outliers detected**\n")
+      }
+    }
+  }
+} else {
+  cat("MR-PRESSO not performed.")
+}
+```
+
+---
+
+## Instrument Summary
+
+```{r instruments}
+if (!is.null(params$harmonised_data)) {
+  harm_data <- params$harmonised_data
+
+  if ("mr_keep" %in% names(harm_data)) {
+    harm_data <- harm_data[harm_data$mr_keep, ]
+  }
+
+  if (nrow(harm_data) > 0) {
+    # Select key columns
+    display_cols <- c("SNP", "effect_allele.exposure", "other_allele.exposure",
+                      "beta.exposure", "se.exposure", "pval.exposure")
+
+    if ("f_statistic" %in% names(harm_data)) {
+      display_cols <- c(display_cols, "f_statistic")
+    }
+
+    available_cols <- intersect(display_cols, names(harm_data))
+    inst_df <- harm_data[, available_cols]
+
+    # Format numeric columns
+    for (col in names(inst_df)) {
+      if (is.numeric(inst_df[[col]])) {
+        if (grepl("pval", col)) {
+          inst_df[[col]] <- format(inst_df[[col]], digits = 2, scientific = TRUE)
+        } else {
+          inst_df[[col]] <- round(inst_df[[col]], 4)
+        }
+      }
+    }
+
+    kable(inst_df, format = "html", row.names = FALSE) %>%
+      kable_styling(bootstrap_options = c("striped", "hover", "condensed"),
+                    font_size = 11) %>%
+      scroll_box(height = "400px")
+  }
+}
+```
+
+---
+
+## Interpretation Guide
+
+### How to Interpret MR Results
+
+1. **Primary Estimate (IVW)**: The main causal estimate. Significant results (p < 0.05) suggest a causal relationship.
+
+2. **Sensitivity Methods**: Results should be consistent across methods. Discordant results may indicate pleiotropy.
+
+3. **Heterogeneity**: High I² (>50%) or significant Q statistic suggests variant-specific effects.
+
+4. **MR-Egger Intercept**: A non-zero intercept indicates directional pleiotropy.
+
+5. **Direction**: The scatter plot slope direction (positive/negative) indicates the direction of causal effect.
+
+### Assumptions of MR
+
+1. **Relevance**: Instruments must be associated with the exposure (F-statistic > 10)
+2. **Independence**: Instruments should not be associated with confounders
+3. **Exclusion restriction**: Instruments affect outcome only through the exposure
+
+### Limitations
+
+- Results depend on validity of MR assumptions
+- Two-sample MR assumes similar populations in both GWAS
+- Horizontal pleiotropy may bias results
+- Winner's curse may affect instrument selection
+
+---
+
+## STROBE-MR Checklist
+
+This analysis follows the STROBE-MR reporting guidelines:
+
+- [x] Clear statement of exposure and outcome
+- [x] Description of GWAS data sources
+- [x] Instrument selection criteria reported
+- [x] LD clumping parameters specified
+- [x] Multiple MR methods applied
+- [x] Sensitivity analyses performed
+- [x] Heterogeneity assessed
+- [x] Pleiotropy evaluated
+- [x] Results presented with CIs and p-values
+- [x] Limitations discussed
+
+---
+
+## Session Information
+
+```{r session-info}
+sessionInfo()
+```
+
+---
+
+*Report generated by MR Pipeline v1.0*

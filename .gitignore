@@ -1,0 +1,46 @@
+# R artifacts
+.Rhistory
+.RData
+.Rproj.user
+*.Rproj
+
+# renv library (rebuilt from lockfile)
+renv/library/
+renv/local/
+renv/cellar/
+renv/lock/
+renv/python/
+renv/staging/
+
+# Test outputs
+tests/testthat/_snaps/
+tests/testdata/output/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Large data files
+data/ld_reference/*.bed
+data/ld_reference/*.bim
+data/ld_reference/*.fam
+*.vcf.gz
+*.vcf.gz.tbi
+
+# Output directories
+output/
+results/
+
+# Log files
+*.log
+
+# Temporary files
+*.tmp
+*.temp

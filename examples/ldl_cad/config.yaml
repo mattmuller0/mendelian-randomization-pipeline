@@ -1,0 +1,50 @@
+# Example configuration for LDL-C -> CAD analysis
+# LDL cholesterol as exposure, coronary artery disease as outcome
+
+# Instrument selection - standard parameters
+instruments:
+  pval_threshold: 5e-8
+  clump_r2: 0.001
+  clump_kb: 10000
+  min_f_statistic: 10
+
+# LD reference
+ld_reference:
+  population: "EUR"
+  source: "opengwas"
+
+# Harmonization
+harmonisation:
+  action: 2  # Infer strand from allele frequencies
+
+# Analysis methods
+analysis:
+  primary_method: "mr_ivw"
+  sensitivity_methods:
+    - "mr_egger_regression"
+    - "mr_weighted_median"
+    - "mr_simple_median"
+    - "mr_weighted_mode"
+  run_mr_presso: true
+  mr_presso_simulations: 1000
+
+# QC settings
+qc:
+  heterogeneity_test: true
+  pleiotropy_test: true
+  steiger_test: true
+  leave_one_out: true
+
+# Output
+output:
+  format:
+    - "json"
+    - "tsv"
+    - "html"
+  save_harmonised_data: true
+  plots:
+    generate: true
+    format: "pdf"
+    dpi: 300
+    width: 8
+    height: 6

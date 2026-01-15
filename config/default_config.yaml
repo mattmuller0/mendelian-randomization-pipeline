@@ -1,0 +1,59 @@
+# Mendelian Randomization Pipeline - Default Configuration
+# Override these settings via CLI arguments or custom config file
+
+# Instrument selection parameters
+instruments:
+  pval_threshold: 5e-8       # P-value threshold for genome-wide significance
+  clump_r2: 0.001            # LD clumping r² threshold
+  clump_kb: 10000            # LD clumping window in kb
+  min_f_statistic: 10        # Minimum F-statistic for instrument strength
+
+# LD reference panel settings
+ld_reference:
+  population: "EUR"          # Population for LD reference: EUR, EAS, AFR, AMR, SAS
+  source: "opengwas"         # Source: "opengwas" (API) or "local" (plink files)
+  local_path: null           # Path to local plink files if source=local
+
+# Harmonization settings
+harmonisation:
+  action: 2                  # Palindromic SNP handling:
+                             # 1 = assume forward strand
+                             # 2 = infer strand from allele frequencies
+                             # 3 = drop all palindromic SNPs
+
+# MR analysis methods
+analysis:
+  primary_method: "mr_ivw"   # Primary MR method (inverse-variance weighted)
+  sensitivity_methods:       # Additional sensitivity analyses
+    - "mr_egger_regression"
+    - "mr_weighted_median"
+    - "mr_simple_median"
+    - "mr_weighted_mode"
+  run_mr_presso: true        # Run MR-PRESSO for outlier detection
+  mr_presso_simulations: 1000 # Number of simulations for MR-PRESSO
+
+# Quality control settings
+qc:
+  heterogeneity_test: true   # Run Cochran's Q test
+  pleiotropy_test: true      # Run MR-Egger intercept test
+  steiger_test: true         # Run Steiger directionality test
+  leave_one_out: true        # Run leave-one-out analysis
+
+# Output settings
+output:
+  format:                    # Output formats to generate
+    - "json"
+    - "tsv"
+    - "html"
+  save_harmonised_data: true # Save full harmonized dataset
+  plots:
+    generate: true           # Generate diagnostic plots
+    format: "pdf"            # Plot format: pdf, png, svg
+    dpi: 300                 # Resolution for raster formats
+    width: 8                 # Plot width in inches
+    height: 6                # Plot height in inches
+
+# Logging settings
+logging:
+  level: "INFO"              # Log level: DEBUG, INFO, WARN, ERROR
+  file: null                 # Log file path (null = stdout only)

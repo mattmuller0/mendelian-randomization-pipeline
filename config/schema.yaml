@@ -1,0 +1,146 @@
+# Configuration Schema for MR Pipeline
+# Defines valid values and types for configuration parameters
+
+instruments:
+  pval_threshold:
+    type: numeric
+    min: 0
+    max: 1
+    required: true
+  clump_r2:
+    type: numeric
+    min: 0
+    max: 1
+    required: true
+  clump_kb:
+    type: integer
+    min: 1
+    max: 100000
+    required: true
+  min_f_statistic:
+    type: numeric
+    min: 1
+    required: true
+
+ld_reference:
+  population:
+    type: string
+    allowed:
+      - "EUR"
+      - "EAS"
+      - "AFR"
+      - "AMR"
+      - "SAS"
+    required: true
+  source:
+    type: string
+    allowed:
+      - "opengwas"
+      - "local"
+    required: true
+  local_path:
+    type: string
+    required: false
+
+harmonisation:
+  action:
+    type: integer
+    allowed:
+      - 1
+      - 2
+      - 3
+    required: true
+
+analysis:
+  primary_method:
+    type: string
+    allowed:
+      - "mr_ivw"
+      - "mr_ivw_fe"
+      - "mr_ivw_mre"
+    required: true
+  sensitivity_methods:
+    type: list
+    item_type: string
+    allowed:
+      - "mr_egger_regression"
+      - "mr_weighted_median"
+      - "mr_simple_median"
+      - "mr_weighted_mode"
+      - "mr_simple_mode"
+      - "mr_penalised_weighted_median"
+    required: false
+  run_mr_presso:
+    type: boolean
+    required: true
+  mr_presso_simulations:
+    type: integer
+    min: 100
+    max: 100000
+    required: true
+
+qc:
+  heterogeneity_test:
+    type: boolean
+    required: true
+  pleiotropy_test:
+    type: boolean
+    required: true
+  steiger_test:
+    type: boolean
+    required: true
+  leave_one_out:
+    type: boolean
+    required: true
+
+output:
+  format:
+    type: list
+    item_type: string
+    allowed:
+      - "json"
+      - "tsv"
+      - "html"
+    required: true
+  save_harmonised_data:
+    type: boolean
+    required: true
+  plots:
+    generate:
+      type: boolean
+      required: true
+    format:
+      type: string
+      allowed:
+        - "pdf"
+        - "png"
+        - "svg"
+      required: true
+    dpi:
+      type: integer
+      min: 72
+      max: 600
+      required: true
+    width:
+      type: numeric
+      min: 1
+      max: 20
+      required: true
+    height:
+      type: numeric
+      min: 1
+      max: 20
+      required: true
+
+logging:
+  level:
+    type: string
+    allowed:
+      - "DEBUG"
+      - "INFO"
+      - "WARN"
+      - "ERROR"
+    required: true
+  file:
+    type: string
+    required: false

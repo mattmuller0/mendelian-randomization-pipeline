@@ -1,0 +1,47 @@
+# Git
+.git
+.gitignore
+
+# R artifacts
+.Rhistory
+.RData
+.Rproj.user
+*.Rproj
+
+# renv library (rebuilt in container)
+renv/library
+renv/local
+renv/cellar
+renv/lock
+renv/python
+renv/staging
+
+# Test outputs
+tests/testdata/output/
+tests/testthat/_snaps/
+
+# Documentation build artifacts
+docs/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Large data files (mount these instead)
+data/ld_reference/*.bed
+data/ld_reference/*.bim
+data/ld_reference/*.fam
+
+# Output directories
+output/
+results/
+
+# Claude instructions
+CLAUDE.md
+claude.md
