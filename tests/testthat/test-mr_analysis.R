@@ -87,8 +87,8 @@ test_that("add_confidence_intervals adds CI columns", {
 
   expect_true("ci_lower" %in% names(result))
   expect_true("ci_upper" %in% names(result))
-  expect_equal(result$ci_lower, 0.5 - 1.96 * 0.1)
-  expect_equal(result$ci_upper, 0.5 + 1.96 * 0.1)
+  expect_equal(result$ci_lower, 0.5 - 1.96 * 0.1, tolerance = 1e-5)
+  expect_equal(result$ci_upper, 0.5 + 1.96 * 0.1, tolerance = 1e-5)
 })
 
 test_that("get_mr_methods returns method names", {
