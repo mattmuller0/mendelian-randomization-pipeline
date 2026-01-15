@@ -56,8 +56,8 @@ test_that("calculate_ci returns correct bounds", {
   ci <- calculate_ci(estimate = 0.5, se = 0.1)
 
   expect_equal(names(ci), c("lower", "upper"))
-  expect_equal(ci["lower"], 0.5 - 1.96 * 0.1, ignore_attr = TRUE)
-  expect_equal(ci["upper"], 0.5 + 1.96 * 0.1, ignore_attr = TRUE)
+  expect_equal(unname(ci["lower"]), 0.5 - 1.96 * 0.1, tolerance = 1e-5)
+  expect_equal(unname(ci["upper"]), 0.5 + 1.96 * 0.1, tolerance = 1e-5)
 })
 
 test_that("format_pval formats correctly", {

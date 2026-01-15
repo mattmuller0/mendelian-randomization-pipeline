@@ -33,20 +33,34 @@ load_config <- function(config_path) {
 #' @return List. Default configuration object
 #' @export
 get_default_config <- function() {
-  # Find the default config file relative to this script
-  script_dir <- dirname(sys.frame(1)$ofile)
-  if (is.null(script_dir) || script_dir == "") {
-    script_dir <- "."
+  # Try multiple paths to find the default config
+  possible_paths <- c(
+    "config/default_config.yaml",
+    "../config/default_config.yaml",
+    file.path(getwd(), "config", "default_config.yaml")
+  )
+
+ # Also try relative to this script if available
+  tryCatch({
+    script_dir <- dirname(sys.frame(1)$ofile)
+    if (!is.null(script_dir) && nchar(script_dir) > 0) {
+      possible_paths <- c(
+        file.path(script_dir, "..", "config", "default_config.yaml"),
+        possible_paths
+      )
+    }
+  }, error = function(e) NULL)
+
+  # Find first existing path
+  default_path <- NULL
+  for (path in possible_paths) {
+    if (file.exists(path)) {
+      default_path <- path
+      break
+    }
   }
 
-  default_path <- file.path(script_dir, "..", "config", "default_config.yaml")
-
-  # Try alternate paths if not found
-  if (!file.exists(default_path)) {
-    default_path <- file.path("config", "default_config.yaml")
-  }
-
-  if (!file.exists(default_path)) {
+  if (is.null(default_path)) {
     # Return hardcoded defaults as fallback
     return(list(
       instruments = list(

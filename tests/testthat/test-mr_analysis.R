@@ -1,5 +1,14 @@
 # Tests for MR analysis module
 
+# Source the MR analysis module if TwoSampleMR is available
+if (requireNamespace("TwoSampleMR", quietly = TRUE)) {
+  tryCatch({
+    source("R/analysis/mr_analysis.R")
+  }, error = function(e) {
+    # Module may already be loaded or path different in test context
+  })
+}
+
 # Create mock harmonised data for testing
 create_mock_harmonised_data <- function(n_snps = 10, seed = 123) {
   set.seed(seed)
@@ -65,6 +74,8 @@ test_that("run_mr uses Wald ratio for single SNP", {
 })
 
 test_that("add_confidence_intervals adds CI columns", {
+  skip_if_not_installed("TwoSampleMR")
+
   mr_results <- data.frame(
     method = "IVW",
     b = 0.5,
@@ -81,6 +92,8 @@ test_that("add_confidence_intervals adds CI columns", {
 })
 
 test_that("get_mr_methods returns method names", {
+  skip_if_not_installed("TwoSampleMR")
+
   methods <- get_mr_methods()
 
   expect_type(methods, "character")
@@ -90,6 +103,8 @@ test_that("get_mr_methods returns method names", {
 })
 
 test_that("interpret_mr_results provides interpretation", {
+  skip_if_not_installed("TwoSampleMR")
+
   mr_results <- data.frame(
     method = c("Inverse variance weighted", "MR Egger"),
     b = c(0.5, 0.6),
@@ -106,6 +121,8 @@ test_that("interpret_mr_results provides interpretation", {
 })
 
 test_that("interpret_mr_results handles negative effects", {
+  skip_if_not_installed("TwoSampleMR")
+
   mr_results <- data.frame(
     method = "Inverse variance weighted",
     b = -0.3,
@@ -119,6 +136,8 @@ test_that("interpret_mr_results handles negative effects", {
 })
 
 test_that("interpret_mr_results handles non-significant results", {
+  skip_if_not_installed("TwoSampleMR")
+
   mr_results <- data.frame(
     method = "Inverse variance weighted",
     b = 0.1,
@@ -132,6 +151,8 @@ test_that("interpret_mr_results handles non-significant results", {
 })
 
 test_that("calculate_mr_power returns valid power estimate", {
+  skip_if_not_installed("TwoSampleMR")
+
   power <- calculate_mr_power(
     n_outcome = 10000,
     r2 = 0.05,
