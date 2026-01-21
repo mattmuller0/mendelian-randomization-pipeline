@@ -149,56 +149,6 @@
       "Source": "Repository",
       "Repository": "CRAN"
     },
-    "TwoSampleMR": {
-      "Package": "TwoSampleMR",
-      "Version": "0.6.6",
-      "Source": "GitHub",
-      "RemoteType": "github",
-      "RemoteHost": "api.github.com",
-      "RemoteRepo": "TwoSampleMR",
-      "RemoteUsername": "MRCIEU",
-      "RemoteRef": "HEAD"
-    },
-    "ieugwasr": {
-      "Package": "ieugwasr",
-      "Version": "1.0.1",
-      "Source": "GitHub",
-      "RemoteType": "github",
-      "RemoteHost": "api.github.com",
-      "RemoteRepo": "ieugwasr",
-      "RemoteUsername": "MRCIEU",
-      "RemoteRef": "HEAD"
-    },
-    "gwasvcf": {
-      "Package": "gwasvcf",
-      "Version": "0.1.2",
-      "Source": "GitHub",
-      "RemoteType": "github",
-      "RemoteHost": "api.github.com",
-      "RemoteRepo": "gwasvcf",
-      "RemoteUsername": "MRCIEU",
-      "RemoteRef": "HEAD"
-    },
-    "gwasglue": {
-      "Package": "gwasglue",
-      "Version": "0.0.1",
-      "Source": "GitHub",
-      "RemoteType": "github",
-      "RemoteHost": "api.github.com",
-      "RemoteRepo": "gwasglue",
-      "RemoteUsername": "MRCIEU",
-      "RemoteRef": "HEAD"
-    },
-    "MRPRESSO": {
-      "Package": "MRPRESSO",
-      "Version": "1.0",
-      "Source": "GitHub",
-      "RemoteType": "github",
-      "RemoteHost": "api.github.com",
-      "RemoteRepo": "MRPRESSO",
-      "RemoteUsername": "rondolab",
-      "RemoteRef": "HEAD"
-    },
     "BiocGenerics": {
       "Package": "BiocGenerics",
       "Version": "0.48.1",

@@ -34,11 +34,22 @@ COPY renv.lock renv.lock
 COPY .Rprofile .Rprofile
 COPY renv/activate.R renv/activate.R
 
-# Restore R environment from lockfile
+# Restore CRAN/Bioconductor packages from lockfile
 RUN R -e "renv::restore(prompt = FALSE)"
+
+# Install GitHub packages using renv::install() (not in renv.lock due to RemoteSha issues)
+# These packages are required: ieugwasr (LD clumping), gwasvcf (VCF I/O), TwoSampleMR (MR methods), MRPRESSO (outliers)
+RUN R -e "renv::install('MRCIEU/ieugwasr', prompt = FALSE)" && \
+    R -e "renv::install('MRCIEU/gwasvcf', prompt = FALSE)" && \
+    R -e "renv::install('MRCIEU/TwoSampleMR', prompt = FALSE)" && \
+    R -e "renv::install('rondolab/MR-PRESSO', prompt = FALSE)"
 
 # Copy project files
 COPY . .
+
+# Remove .Rprofile to avoid renv activation issues at runtime
+# (packages are already installed, renv not needed at runtime)
+RUN rm -f .Rprofile
 
 # Create output directory
 RUN mkdir -p /output
